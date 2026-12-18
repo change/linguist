@@ -31,6 +31,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Elixir
+      id: beam
       uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
       with:
         elixir-version: ${{ matrix.elixir }}
@@ -90,9 +91,11 @@ jobs:
       if: ${{ matrix.lint }}
       with:
         path: _build/plts
-        key: ${{ runner.os }}-plt-${{ matrix.otp }}-${{ matrix.elixir }}-${{ hashFiles('**/mix.lock') }}
+        # Keyed on the exact OTP and Elixir versions setup-beam installed, not the matrix's
+        # major version: a PLT built on an earlier OTP patch fails with "Old PLT file".
+        key: ${{ runner.os }}-plt-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('**/mix.lock') }}
         restore-keys: |
-          ${{ runner.os }}-plt-${{ matrix.otp }}-${{ matrix.elixir }}
+          ${{ runner.os }}-plt-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
 
     - name: Build PLT
       run: mix dialyzer --plt
